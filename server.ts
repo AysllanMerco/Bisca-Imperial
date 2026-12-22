@@ -1505,7 +1505,11 @@ async function startServer() {
         // index.html NUNCA pode ser cacheado de forma agresiva: e ele que aponta
         // para o hash novo do bundle a cada deploy.
         setHeaders(res, filePath) {
-          if (filePath.endsWith('.html')) {
+          if (
+            filePath.endsWith('.html') ||
+            filePath.endsWith('sw.js') ||
+            filePath.endsWith('.webmanifest')
+          ) {
             res.setHeader('Cache-Control', 'no-cache');
           }
         },

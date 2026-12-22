@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, Suspense, lazy } from 'react';
 import { motion, AnimatePresence, MotionConfig } from 'motion/react';
 import {
   Volume2,
@@ -22,6 +22,7 @@ import {
   Hourglass,
   Shield,
   RefreshCw,
+  Download,
 } from 'lucide-react';
 import {
   BotMood,
@@ -59,8 +60,12 @@ import {
 } from './utils/biscaEngine';
 import { PlayingCard, SuitSvg } from './components/PlayingCard';
 import { OpponentAvatar } from './components/OpponentAvatar';
-import { RulesModal } from './components/RulesModal';
-import { OnlineLobby } from './components/OnlineLobby';
+const RulesModal = lazy(() =>
+  import('./components/RulesModal').then((m) => ({ default: m.RulesModal }))
+);
+const OnlineLobby = lazy(() =>
+  import('./components/OnlineLobby').then((m) => ({ default: m.OnlineLobby }))
+);
 import {
   ParticleCanvas,
   ParticleCanvasHandle,
@@ -245,6 +250,29 @@ export default function App() {
   // em execução com o que está publicado em '/'. Some do fluxo em dev/preview
   // (sem bundle com hash) e só acende quando existe uma versão mais nova.
   const [updateReady, setUpdateReady] = useState<boolean>(false);
+
+  // PWA: captura o evento beforeinstallprompt para exibir o botão "Instalar App"
+  const [deferredInstall, setDeferredInstall] = useState<
+    (Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> }) | null
+  >(null);
+
+  useEffect(() => {
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setDeferredInstall(
+        e as Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> }
+      );
+    };
+    const onAppInstalled = () => {
+      setDeferredInstall(null);
+    };
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('appinstalled', onAppInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('appinstalled', onAppInstalled);
+    };
+  }, []);
 
   // Checagem de atualização: descobre o bundle em execução e, de tempo em tempo
   // (e ao voltar para a aba), pergunta o index.html publicado para ver se o
@@ -2528,6 +2556,26 @@ export default function App() {
             </div>
 
             <div className="flex items-center gap-2.5">
+              {deferredInstall && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    soundFx.playButtonTap();
+                    try {
+                      await deferredInstall.prompt();
+                      await deferredInstall.userChoice;
+                    } catch {
+                      // ignore
+                    } finally {
+                      setDeferredInstall(null);
+                    }
+                  }}
+                  className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#D97706] hover:bg-[#B45309] border border-[#FBBF24]/50 text-xs font-semibold text-white shadow-md transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Instalar App</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => {
@@ -2996,6 +3044,7 @@ export default function App() {
           STATE 1B: ONLINE MULTIPLAYER LOBBY
       ===================================================================== */}
       {gameState === 'ONLINE_LOBBY' && (
+        <Suspense fallback={null}>
         <OnlineLobby
           username={displayUsername}
           playerCharacterId={playerCharacterId}
@@ -3058,6 +3107,7 @@ export default function App() {
             setGameState('TITLE_MENU');
           }}
         />
+        </Suspense>
       )}
 
       {/* =====================================================================
@@ -4277,7 +4327,9 @@ export default function App() {
         )}
 
       {/* Rules, Impeto & Imperial Powers Modal */}
-      <RulesModal isOpen={isRulesOpen} onClose={() => setIsRulesOpen(false)} />
+      <Suspense fallback={null}>
+        <RulesModal isOpen={isRulesOpen} onClose={() => setIsRulesOpen(false)} />
+      </Suspense>
     </div>
     </MotionConfig>
   );

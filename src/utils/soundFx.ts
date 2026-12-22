@@ -110,6 +110,13 @@ class SoundFxEngine {
     isTrump: boolean = false,
     isHighValue: boolean = false
   ): void {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      try {
+        navigator.vibrate(isTrump || isHighValue ? 30 : 16);
+      } catch {
+        // ignore unsupported environments
+      }
+    }
     const ctx = this.getContext();
     if (!ctx) return;
 
@@ -218,6 +225,17 @@ class SoundFxEngine {
   }
 
   public playTrickWon(byPlayer: boolean, points: number): void {
+    if (
+      byPlayer &&
+      typeof navigator !== 'undefined' &&
+      typeof navigator.vibrate === 'function'
+    ) {
+      try {
+        navigator.vibrate(points >= 10 ? [25, 40, 35] : 25);
+      } catch {
+        // ignore unsupported environments
+      }
+    }
     const ctx = this.getContext();
     if (!ctx) return;
 

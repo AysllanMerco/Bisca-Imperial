@@ -7,11 +7,17 @@
     --font-mono: 'JetBrains Mono', monospace;
   }
 
-  body {
+  html, body {
+    margin: 0;
+    height: 100dvh;
     font-family: var(--font-sans);
     background-color: #072617;
     color: #FBF7EE;
     user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    overscroll-behavior: none;
+    touch-action: manipulation;
     overflow: hidden;
   }
 }

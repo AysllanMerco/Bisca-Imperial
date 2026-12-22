@@ -98,6 +98,41 @@ o front precisa saber onde está o WebSocket:
    `VITE_WS_URL = wss://<seu-app>.onrender.com/ws-bisca` e faça **Redeploy**.
    (Sem isso, o front tenta `wss://<dominio-do-vercel>/ws-bisca` e falha.)
 
+### 🏠 Self-host no Proxmox (Docker + Tailscale)
+
+Na sua VM ou LXC (Debian/Ubuntu) com Docker e Docker Compose instalados:
+
+```bash
+git clone https://github.com/AysllanMerco/Bisca-Imperial.git
+cd Bisca-Imperial
+docker compose up -d --build
+```
+
+Verifique se subiu:
+
+```bash
+curl http://localhost:3000/api/health
+# {"status":"ok","roomsCount":0}
+```
+
+#### Expor pelo Tailscale (HTTPS + WebSocket `/ws-bisca` automáticos)
+
+- **Só na sua Tailnet (privado):**
+  ```bash
+  tailscale serve --bg 3000
+  ```
+- **Link público na internet (para amigos jogarem sem precisar de Tailscale):**
+  ```bash
+  tailscale funnel --bg 3000
+  ```
+  O jogo ficará acessível em `https://<nome-da-maquina>.<sua-tailnet>.ts.net` com WebSocket (`wss://`) funcionando automaticamente.
+
+Para atualizar depois de novos commits:
+
+```bash
+git pull && docker compose up -d --build
+```
+
 ## Estrutura
 
 ```
